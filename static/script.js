@@ -101,143 +101,108 @@ function initPage() {
 }
 
 // --- Page-specific logic ---
-function handleIndexPage() {
-    document.getElementById('search-form').addEventListener('submit', function(event) {
-        event.preventDefault();
-        const stopCodeInput = document.getElementById('stop-code-input');
-        const stopCode = stopCodeInput.value.trim();
-        if (stopCode) window.location.href = `stop.html?stop_code=${stopCode}`;
-    });
-}
-
-function renderDynamicContent() {
-    // This function handles rendering for the stop.html page
-    if (!document.getElementById('directions-list')) return;
-
-    const params = new URLSearchParams(window.location.search);
-    const stopCode = params.get('stop_code');
-    const stopInfoDiv = document.getElementById('stop-info');
-    const directionsListDiv = document.getElementById('directions-list');
-    const t = translations[currentLanguage];
-
-    // UPDATED: Now uses translation keys instead of hardcoded strings
-    const stopData = {
-        "101": { "nameKey": "stopNameAbbigere", "directions": { "D1": "dirYelahanka", "D2": "dirMajestic" }},
-        "102": { "nameKey": "stopNameShettihalli", "directions": { "D1": "dirYelahanka", "D2": "dirMajestic" }},
-        "103": { "nameKey": "stopNameGangamma", "directions": { "D1": "dirYelahanka", "D2": "dirMajestic" }}
-    };
-    
-    const currentStop = stopData[stopCode] || { nameKey: "unknownStop", directions: {} };
-    const stopName = t[currentStop.nameKey] || currentStop.nameKey; // Get translated name
-    
-    stopInfoDiv.innerHTML = `<p>${t.youAreAt}</p><h1 class="card-title h3 fw-bold">${stopName} (Stop #${stopCode})</h1><p class="card-text mt-3">${t.chooseDirection}</p>`;
-    
-    directionsListDiv.innerHTML = '';
-    for (const [dirId, dirKey] of Object.entries(currentStop.directions)) {
-        const dirName = t[dirKey] || dirKey; // Get translated direction
-        const link = document.createElement('a');
-        link.href = `eta.html?stop_code=${stopCode}&direction_id=${dirId}`;
-        link.className = 'btn btn-outline-primary btn-lg';
-        link.textContent = dirName;
-        directionsListDiv.appendChild(link);
-    }
-}
-
 function handleEtaPage() {
     const params = new URLSearchParams(window.location.search);
     const stopCode = params.get('stop_code');
     const directionId = params.get('direction_id');
     const UPDATE_INTERVAL = 15000;
-    let busMarker;
-    let routeLayer; // Variable to hold the route line layer
+
+    let busMarker, stopMarker, routeLayer;
 
     const map = L.map('map').setView([13.06, 77.52], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
 
     const busIcon = L.icon({ iconUrl: './static/bus_icon.png', iconSize: [38, 38] });
     const stopIcon = L.icon({ iconUrl: './static/stop_icon.png', iconSize: [32, 32] });
-    
-    let stopMarker = L.marker([0, 0], { icon: stopIcon }).addTo(map);
 
     async function fetchData() {
         const response = await fetch(`${API_ENDPOINT}/${stopCode}/${directionId}`);
         if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
         return await response.json();
     }
-    
-    function updateMap(data) {
+
+    // This function ONLY updates the dynamic parts of the map. It does NOT touch the zoom.
+    function updateLiveUI(data) {
         const t = translations[currentLanguage];
         const etaBanner = document.getElementById('eta-banner');
-        
+
+        // Update ETA and Delay Banner
         let delayText = '';
         if (typeof data.delay === 'number') {
-            if (data.delay > 1) {
-                delayText = t.delayLate(data.delay);
-                etaBanner.style.borderColor = '#c9372c';
-            } else if (data.delay < -1) {
-                delayText = t.delayEarly(Math.abs(data.delay));
-                etaBanner.style.borderColor = '#0066cc';
-            } else {
-                delayText = t.delayOnTime;
-                etaBanner.style.borderColor = '#1a7f37';
-            }
+            if (data.delay > 1) { delayText = t.delayLate(data.delay); etaBanner.style.borderColor = '#c9372c'; }
+            else if (data.delay < -1) { delayText = t.delayEarly(Math.abs(data.delay)); etaBanner.style.borderColor = '#0066cc'; }
+            else { delayText = t.delayOnTime; etaBanner.style.borderColor = '#1a7f37'; }
         }
         etaBanner.style.border = '2px solid';
-
         const arrivalText = t.etaArrival(data.eta);
         etaBanner.innerHTML = `Bus <b>#${data.bus.service_name}</b><br>${arrivalText} ${delayText}`;
 
+        // Move the Bus Marker
         const busLatLng = new L.LatLng(data.bus.lat, data.bus.lon);
-        const stopLatLng = new L.LatLng(data.user_stop.lat, data.user_stop.lon);
-        
-        if (!busMarker) {
-            busMarker = L.marker(busLatLng, { icon: busIcon }).addTo(map);
-            busMarker.bindPopup(`<b>Bus #${data.bus.service_name}</b>`);
-        }
-
         busMarker.setLatLng(busLatLng);
-        stopMarker.setLatLng(stopLatLng).bindPopup(`<b>Your Stop:</b><br>${data.user_stop.name}`).openPopup();
-        
+
+        // Update the Fading Blue Line
         if (routeLayer) {
             map.removeLayer(routeLayer);
         }
-
         const routeGeoJSON = data.route.geometry;
+        const stopLatLng = new L.LatLng(data.user_stop.lat, data.user_stop.lon);
         if (routeGeoJSON && routeGeoJSON.coordinates && routeGeoJSON.coordinates.length > 1) {
             const busPoint = turf.point([busLatLng.lng, busLatLng.lat]);
             const routeLine = turf.lineString(routeGeoJSON.coordinates);
-
-            // --- THIS IS THE CORRECTED LOGIC ---
             const snappedBus = turf.nearestPointOnLine(routeLine, busPoint);
             const snappedStop = turf.nearestPointOnLine(routeLine, turf.point([stopLatLng.lng, stopLatLng.lat]));
             const slice = turf.lineSlice(snappedBus, snappedStop, routeLine);
-            
             routeLayer = L.geoJSON(slice, { style: { color: 'blue', weight: 5, opacity: 0.8 } }).addTo(map);
-
-            map.fitBounds(routeLayer.getBounds().extend(stopLatLng), { padding: [50, 50] });
         }
     }
 
-    async function mainLoop() {
+    // Main controller function
+    async function main() {
         try {
-            const data = await fetchData();
-            if (data.error) {
-                document.getElementById('eta-banner').innerHTML = translations[currentLanguage].errorBanner(data.error);
+            // STEP 1: Get the initial data for setup.
+            const initialData = await fetchData();
+            if (initialData.error) {
+                document.getElementById('eta-banner').innerHTML = translations[currentLanguage].errorBanner(initialData.error);
                 return;
             }
-            updateMap(data);
+
+            // STEP 2: Create the markers ONCE.
+            const busLatLng = new L.LatLng(initialData.bus.lat, initialData.bus.lon);
+            const stopLatLng = new L.LatLng(initialData.user_stop.lat, initialData.user_stop.lon);
+            busMarker = L.marker(busLatLng, { icon: busIcon }).addTo(map);
+            stopMarker = L.marker(stopLatLng, { icon: stopIcon }).addTo(map);
+            
+            busMarker.bindPopup(`<b>Bus #${initialData.bus.service_name}</b>`);
+            stopMarker.bindPopup(`<b>Your Stop:</b><br>${initialData.user_stop.name}`).openPopup();
+
+            // STEP 3: Draw the first version of the UI and route line.
+            updateLiveUI(initialData);
+
+            // STEP 4: Set the map view ONLY ONCE, and only if a route exists.
+            if (routeLayer) {
+                map.fitBounds(routeLayer.getBounds().extend(stopLatLng), { padding: [50, 50] });
+            }
+
+            // STEP 5: Start the repeating updates, which will NEVER reset the view.
             setInterval(async () => {
                 try {
                     const latestData = await fetchData();
-                    if (!latestData.error) updateMap(latestData);
-                } catch (e) { console.error("Update failed:", e); }
+                    if (!latestData.error) {
+                        updateLiveUI(latestData);
+                    }
+                } catch (e) {
+                    console.error("Update failed:", e);
+                }
             }, UPDATE_INTERVAL);
+
         } catch (error) {
             console.error("Initial load failed:", error);
             document.getElementById('eta-banner').innerHTML = translations[currentLanguage].errorBanner(translations[currentLanguage].failedToLoad);
         }
     }
-    mainLoop();
+
+    main(); // Start the entire process.
 }
 
 // Initialize the correct logic for the current page
