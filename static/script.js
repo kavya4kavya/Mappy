@@ -3,6 +3,7 @@
 const API_ENDPOINT = "https://9384feavf3.execute-api.ap-south-1.amazonaws.com";
 
 // --- Translations Object ---
+// --- Translations Object ---
 const translations = {
     en: {
         title: "Mappy | Welcome",
@@ -15,16 +16,19 @@ const translations = {
         chooseDirection: "Please choose your direction of travel:",
         goBack: "Go Back",
         loading: "Loading ETA...",
-        etaBanner: (busId, eta) => `Bus <b>#${busId}</b> will arrive in approx. <b>${eta} minutes</b>.`,
         errorBanner: (errorMsg) => `<span style="color:red;">Error: ${errorMsg}</span>`,
         failedToLoad: "Failed to load data. Check console.",
-        // --- NEW TRANSLATIONS FOR STOPS AND DIRECTIONS ---
         stopNameAbbigere: "Abbigere",
         stopNameShettihalli: "Shettihalli",
         stopNameGangamma: "Gangamma Circle",
         dirYelahanka: "Towards Yelahanka",
         dirMajestic: "Towards Majestic",
-        unknownStop: "Unknown Stop"
+        unknownStop: "Unknown Stop",
+        // --- NEW ETA AND DELAY MESSAGES ---
+        etaArrival: (eta) => `Arriving in approx. <b>${eta} min</b>`,
+        delayOnTime: `<span style="color: #1a7f37;">(On Time)</span>`,
+        delayLate: (delay) => `<span style="color: #c9372c;">(${delay} min late)</span>`,
+        delayEarly: (delay) => `<span style="color: #0066cc;">(${delay} min early)</span>`
     },
     hi: {
         title: "मैपी | आपका स्वागत है",
@@ -37,16 +41,19 @@ const translations = {
         chooseDirection: "किधर जाना है, चुनें:",
         goBack: "पीछे जाएँ",
         loading: "बस का समय लोड हो रहा है...",
-        etaBanner: (busId, eta) => `बस <b>#${busId}</b> करीब <b>${eta} मिनट</b> में पहुँचने वाली है।`,
         errorBanner: (errorMsg) => `<span style="color:red;">त्रुटि: ${errorMsg}</span>`,
         failedToLoad: "डेटा लोड करने में विफल। कंसोल जांचें।",
-        // --- NEW TRANSLATIONS FOR STOPS AND DIRECTIONS ---
         stopNameAbbigere: "अब्बिगॆरॆ",
         stopNameShettihalli: "शॆट्टिहळ्ळि",
         stopNameGangamma: "गंगम्मा सर्कल",
         dirYelahanka: "येलहंका की ओर",
         dirMajestic: "मैजेस्टिक की ओर",
-        unknownStop: "अज्ञात स्टॉप"
+        unknownStop: "अज्ञात स्टॉप",
+        // --- NEW ETA AND DELAY MESSAGES (HINDI) ---
+        etaArrival: (eta) => `लगभग <b>${eta} मिनट</b> में आएगी`,
+        delayOnTime: `<span style="color: #1a7f37;">(समय पर)</span>`,
+        delayLate: (delay) => `<span style="color: #c9372c;">(${delay} मिनट देर)</span>`,
+        delayEarly: (delay) => `<span style="color: #0066cc;">(${delay} मिनट जल्दी)</span>`
     }
 };
 
@@ -142,6 +149,7 @@ function handleEtaPage() {
     const directionId = params.get('direction_id');
     const UPDATE_INTERVAL = 15000;
     let busMarker;
+    let routeLayer; // Variable to hold the route line layer
 
     const map = L.map('map').setView([13.06, 77.52], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
@@ -159,20 +167,55 @@ function handleEtaPage() {
     
     function updateMap(data) {
         const t = translations[currentLanguage];
-        document.getElementById('eta-banner').innerHTML = t.etaBanner(data.bus.service_name, data.eta);
+        const etaBanner = document.getElementById('eta-banner');
+        
+        let delayText = '';
+        if (typeof data.delay === 'number') {
+            if (data.delay > 1) {
+                delayText = t.delayLate(data.delay);
+                etaBanner.style.borderColor = '#c9372c';
+            } else if (data.delay < -1) {
+                delayText = t.delayEarly(Math.abs(data.delay));
+                etaBanner.style.borderColor = '#0066cc';
+            } else {
+                delayText = t.delayOnTime;
+                etaBanner.style.borderColor = '#1a7f37';
+            }
+        }
+        etaBanner.style.border = '2px solid';
+
+        const arrivalText = t.etaArrival(data.eta);
+        etaBanner.innerHTML = `Bus <b>#${data.bus.service_name}</b><br>${arrivalText} ${delayText}`;
 
         const busLatLng = new L.LatLng(data.bus.lat, data.bus.lon);
         const stopLatLng = new L.LatLng(data.user_stop.lat, data.user_stop.lon);
         
         if (!busMarker) {
             busMarker = L.marker(busLatLng, { icon: busIcon }).addTo(map);
-            busMarker.bindPopup(`<b>Bus #${data.bus.service_name}</b><br>Status: ${data.bus.status}`);
-            L.geoJSON(data.route.geometry, { style: { color: 'blue', weight: 5, opacity: 0.8 } }).addTo(map);
+            busMarker.bindPopup(`<b>Bus #${data.bus.service_name}</b>`);
         }
 
         busMarker.setLatLng(busLatLng);
         stopMarker.setLatLng(stopLatLng).bindPopup(`<b>Your Stop:</b><br>${data.user_stop.name}`).openPopup();
-        map.fitBounds([busLatLng, stopLatLng], { padding: [50, 50] });
+        
+        if (routeLayer) {
+            map.removeLayer(routeLayer);
+        }
+
+        const routeGeoJSON = data.route.geometry;
+        if (routeGeoJSON && routeGeoJSON.coordinates && routeGeoJSON.coordinates.length > 1) {
+            const busPoint = turf.point([busLatLng.lng, busLatLng.lat]);
+            const routeLine = turf.lineString(routeGeoJSON.coordinates);
+
+            // --- THIS IS THE CORRECTED LOGIC ---
+            const snappedBus = turf.nearestPointOnLine(routeLine, busPoint);
+            const snappedStop = turf.nearestPointOnLine(routeLine, turf.point([stopLatLng.lng, stopLatLng.lat]));
+            const slice = turf.lineSlice(snappedBus, snappedStop, routeLine);
+            
+            routeLayer = L.geoJSON(slice, { style: { color: 'blue', weight: 5, opacity: 0.8 } }).addTo(map);
+
+            map.fitBounds(routeLayer.getBounds().extend(stopLatLng), { padding: [50, 50] });
+        }
     }
 
     async function mainLoop() {
