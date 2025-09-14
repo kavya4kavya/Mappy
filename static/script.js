@@ -3,7 +3,6 @@
 const API_ENDPOINT = "https://9384feavf3.execute-api.ap-south-1.amazonaws.com";
 
 // --- Translations Object ---
-// --- Translations Object ---
 const translations = {
     en: {
         title: "Mappy | Welcome",
@@ -44,7 +43,7 @@ const translations = {
         errorBanner: (errorMsg) => `<span style="color:red;">त्रुटि: ${errorMsg}</span>`,
         failedToLoad: "डेटा लोड करने में विफल। कंसोल जांचें।",
         stopNameAbbigere: "अब्बिगॆरॆ",
-        stopNameShettihalli: "शॆट्टिहळ्ळि",
+        stopNameShettihalli: "शॆट्टिहळळि",
         stopNameGangamma: "गंगम्मा सर्कल",
         dirYelahanka: "येलहंका की ओर",
         dirMajestic: "मैजेस्टिक की ओर",
@@ -71,7 +70,7 @@ function setLanguage(lang) {
     document.querySelectorAll('[data-translate-placeholder]').forEach(el => {
         el.placeholder = t[el.dataset.translatePlaceholder];
     });
-    
+
     const langBtn = document.getElementById('lang-toggle-btn');
     if (langBtn) langBtn.textContent = t.toggleLang;
 
@@ -90,17 +89,65 @@ function initPage() {
             const newLang = currentLanguage === 'en' ? 'hi' : 'en';
             setLanguage(newLang);
             // Re-render dynamic content after language change
-            renderDynamicContent();
+            if (document.getElementById('directions-list')) {
+                renderDynamicContent();
+            }
         });
     }
 
     // Run the specific logic for the current page
-    if (document.getElementById('search-form')) handleIndexPage();
-    else if (document.getElementById('directions-list')) renderDynamicContent();
-    else if (document.getElementById('map')) handleEtaPage();
+    if (document.getElementById('search-form')) {
+        handleIndexPage();
+    } else if (document.getElementById('directions-list')) {
+        renderDynamicContent();
+    } else if (document.getElementById('map')) {
+        handleEtaPage();
+    }
 }
 
 // --- Page-specific logic ---
+function handleIndexPage() {
+    document.getElementById('search-form').addEventListener('submit', function(event) {
+        event.preventDefault();
+        const stopCodeInput = document.getElementById('stop-code-input');
+        const stopCode = stopCodeInput.value.trim();
+        if (stopCode) window.location.href = `stop.html?stop_code=${stopCode}`;
+    });
+}
+
+function renderDynamicContent() {
+    // This function handles rendering for the stop.html page
+    if (!document.getElementById('directions-list')) return;
+
+    const params = new URLSearchParams(window.location.search);
+    const stopCode = params.get('stop_code');
+    const stopInfoDiv = document.getElementById('stop-info');
+    const directionsListDiv = document.getElementById('directions-list');
+    const t = translations[currentLanguage];
+
+    // UPDATED: Now uses translation keys instead of hardcoded strings
+    const stopData = {
+        "101": { "nameKey": "stopNameAbbigere", "directions": { "D1": "dirYelahanka", "D2": "dirMajestic" } },
+        "102": { "nameKey": "stopNameShettihalli", "directions": { "D1": "dirYelahanka", "D2": "dirMajestic" } },
+        "103": { "nameKey": "stopNameGangamma", "directions": { "D1": "dirYelahanka", "D2": "dirMajestic" } }
+    };
+
+    const currentStop = stopData[stopCode] || { nameKey: "unknownStop", directions: {} };
+    const stopName = t[currentStop.nameKey] || currentStop.nameKey; // Get translated name
+
+    stopInfoDiv.innerHTML = `<p>${t.youAreAt}</p><h1 class="card-title h3 fw-bold">${stopName} (Stop #${stopCode})</h1><p class="card-text mt-3">${t.chooseDirection}</p>`;
+
+    directionsListDiv.innerHTML = '';
+    for (const [dirId, dirKey] of Object.entries(currentStop.directions)) {
+        const dirName = t[dirKey] || dirKey; // Get translated direction
+        const link = document.createElement('a');
+        link.href = `eta.html?stop_code=${stopCode}&direction_id=${dirId}`;
+        link.className = 'btn btn-outline-primary btn-lg';
+        link.textContent = dirName;
+        directionsListDiv.appendChild(link);
+    }
+}
+
 function handleEtaPage() {
     const params = new URLSearchParams(window.location.search);
     const stopCode = params.get('stop_code');
@@ -129,9 +176,16 @@ function handleEtaPage() {
         // Update ETA and Delay Banner
         let delayText = '';
         if (typeof data.delay === 'number') {
-            if (data.delay > 1) { delayText = t.delayLate(data.delay); etaBanner.style.borderColor = '#c9372c'; }
-            else if (data.delay < -1) { delayText = t.delayEarly(Math.abs(data.delay)); etaBanner.style.borderColor = '#0066cc'; }
-            else { delayText = t.delayOnTime; etaBanner.style.borderColor = '#1a7f37'; }
+            if (data.delay > 1) {
+                delayText = t.delayLate(data.delay);
+                etaBanner.style.borderColor = '#c9372c';
+            } else if (data.delay < -1) {
+                delayText = t.delayEarly(Math.abs(data.delay));
+                etaBanner.style.borderColor = '#0066cc';
+            } else {
+                delayText = t.delayOnTime;
+                etaBanner.style.borderColor = '#1a7f37';
+            }
         }
         etaBanner.style.border = '2px solid';
         const arrivalText = t.etaArrival(data.eta);
@@ -172,7 +226,7 @@ function handleEtaPage() {
             const stopLatLng = new L.LatLng(initialData.user_stop.lat, initialData.user_stop.lon);
             busMarker = L.marker(busLatLng, { icon: busIcon }).addTo(map);
             stopMarker = L.marker(stopLatLng, { icon: stopIcon }).addTo(map);
-            
+
             busMarker.bindPopup(`<b>Bus #${initialData.bus.service_name}</b>`);
             stopMarker.bindPopup(`<b>Your Stop:</b><br>${initialData.user_stop.name}`).openPopup();
 
@@ -207,3 +261,5 @@ function handleEtaPage() {
 
 // Initialize the correct logic for the current page
 document.addEventListener('DOMContentLoaded', initPage);
+
+// End of script.js
