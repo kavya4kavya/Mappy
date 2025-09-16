@@ -3,12 +3,49 @@ const API_ENDPOINT = "https://9384feavf3.execute-api.ap-south-1.amazonaws.com";
 
 const translations = {
     en: {
-        title: "Mappy | Welcome", subtitle: "Real-time tracking for public transport.", label: "Enter Your 3-Digit Stop Code", placeholder: "e.g., 101, 102, or 103", button: "Find My Bus", toggleLang: "हिंदी", youAreAt: "You are at", chooseDirection: "Please choose your direction of travel:", goBack: "Go Back", loading: "Loading ETA...", errorBanner: (errorMsg) => `<span style="color:red;">Error: ${errorMsg}</span>`, failedToLoad: "Failed to load data. Check console.", stopNameAbbigere: "Abbigere", stopNameShettihalli: "Shettihalli", stopNameGangamma: "Gangamma Circle", dirYelahanka: "Towards Yelahanka", dirMajestic: "Towards Majestic", unknownStop: "Unknown Stop", etaArrival: (eta) => `Arriving in approx. <b>${eta} min</b>`, delayOnTime: `<span style="color: #1a7f37;">(On Time)</span>`, delayLate: (delay) => `<span style="color: #c9372c;">(${delay} min late)</span>`, delayEarly: (delay) => `<span style="color: #0066cc;">(${delay} min early)</span>`,
-        showOnMap: "Show on Live Map", nextBus: "Next bus", followingBus: "Following bus"
+        title: "Mappy | Welcome", 
+        subtitle: "Real-time tracking for public transport.", 
+        label: "Enter Your 3-Digit Stop Code", 
+        placeholder: "e.g., 101, 102, or 103", 
+        button: "Find My Bus", toggleLang: "हिंदी", 
+        youAreAt: "You are at", 
+        chooseDirection: "Please choose your direction of travel:", 
+        goBack: "Go Back", loading: "Loading ETA...", 
+        errorBanner: (errorMsg) => `<span style="color:red;">Error: ${errorMsg}</span>`, 
+        failedToLoad: "Failed to load data. Check console.", 
+        stopNameAbbigere: "Abbigere", 
+        stopNameShettihalli: "Shettihalli", 
+        stopNameGangamma: "Gangamma Circle", 
+        dirYelahanka: "Towards Yelahanka", 
+        dirMajestic: "Towards Majestic", 
+        dirKrPuram: "Towards KR Puram",
+        unknownStop: "Unknown Stop", etaArrival: (eta) => `Arriving in approx. <b>${eta} min</b>`, 
+        delayOnTime: `<span style="color: #1a7f37;">(On Time)</span>`, delayLate: (delay) => `<span style="color: #c9372c;">(${delay} min late)</span>`, delayEarly: (delay) => `<span style="color: #0066cc;">(${delay} min early)</span>`,
+        showOnMap: "Show on Live Map", 
+        nextBus: "Next bus", followingBus: "Following bus"
     },
     hi: {
-        title: "मैपी | आपका स्वागत है", subtitle: "पब्लिक बसों की लाइव जानकारी अब आपके हाथ में।", label: "अपना 3 अंकों का स्टॉप कोड डालें", placeholder: "जैसे 101, 102 या 103", button: "बस ढूँढें", toggleLang: "Change Language", youAreAt: "आप इस स्टॉप पर हैं:", chooseDirection: "किधर जाना है, चुनें:", goBack: "पीछे जाएँ", loading: "बस का समय लोड हो रहा है...", errorBanner: (errorMsg) => `<span style="color:red;">त्रुटि: ${errorMsg}</span>`, failedToLoad: "डेटा लोड करने में विफल। कंसोल जांचें।", stopNameAbbigere: "अब्बिगॆर॥", stopNameShettihalli: "शॆट्टिहळळि", stopNameGangamma: "गंगम्मा सर्कल", dirYelahanka: "येलहंका की ओर", dirMajestic: "मैजेस्टिक की ओर", unknownStop: "अज्ञात स्टॉप", etaArrival: (eta) => `लगभग <b>${eta} मिनट</b> में आएगी`, delayOnTime: `<span style="color: #1a7f37;">(समय पर)</span>`, delayLate: (delay) => `<span style="color: #c9372c;">(${delay} मिनट देर)</span>`, delayEarly: (delay) => `<span style="color: #0066cc;">(${delay} मिनट जल्दी)</span>`,
-        showOnMap: "लाइव मैप पर देखें", nextBus: "अगली बस", followingBus: "बाद वाली बस"
+        title: "मैपी | आपका स्वागत है", 
+        subtitle: "पब्लिक बसों की लाइव जानकारी अब आपके हाथ में।", 
+        label: "अपना 3 अंकों का स्टॉप कोड डालें", 
+        placeholder: "जैसे 101, 102 या 103", 
+        button: "बस ढूँढें", 
+        toggleLang: "Change Language", 
+        youAreAt: "आप इस स्टॉप पर हैं:", 
+        chooseDirection: "किधर जाना है, चुनें:", 
+        goBack: "पीछे जाएँ", 
+        loading: "बस का समय लोड हो रहा है...", errorBanner: (errorMsg) => `<span style="color:red;">त्रुटि: ${errorMsg}</span>`, 
+        failedToLoad: "डेटा लोड करने में विफल। कंसोल जांचें।", 
+        stopNameAbbigere: "अब्बिगॆर॥", 
+        stopNameShettihalli: "शॆट्टिहळळि", 
+        stopNameGangamma: "गंगम्मा सर्कल", 
+        dirYelahanka: "येलहंका की ओर", 
+        dirMajestic: "मैजेस्टिक की ओर", 
+        dirKrPuram: "केआर पुरम की ओर",
+        unknownStop: "अज्ञात स्टॉप", etaArrival: (eta) => `लगभग <b>${eta} मिनट</b> में आएगी`, delayOnTime: `<span style="color: #1a7f37;">(समय पर)</span>`, delayLate: (delay) => `<span style="color: #c9372c;">(${delay} मिनट देर)</span>`, delayEarly: (delay) => `<span style="color: #0066cc;">(${delay} मिनट जल्दी)</span>`,
+        showOnMap: "लाइव मैप पर देखें", 
+        nextBus: "अगली बस", 
+        followingBus: "बाद वाली बस"
     }
 };
 
@@ -60,16 +97,22 @@ function handleIndexPage() {
 }
 
 function renderDynamicContent() {
+    // This function now correctly maps D2 to "Towards KR Puram"
+
     if (!document.getElementById('directions-list')) return;
+
     const params = new URLSearchParams(window.location.search);
     const stopCode = params.get('stop_code');
     const stopInfoDiv = document.getElementById('stop-info');
     const directionsListDiv = document.getElementById('directions-list');
     const t = translations[currentLanguage];
+
+    // --- MODIFICATION START ---
+    // The direction keys for D2 have been updated for all stops.
     const stopData = {
-        "101": { "nameKey": "stopNameAbbigere", "directions": { "D1": "dirYelahanka", "D2": "dirMajestic" } },
-        "102": { "nameKey": "stopNameShettihalli", "directions": { "D1": "dirYelahanka", "D2": "dirMajestic" } },
-        "103": { "nameKey": "stopNameGangamma", "directions": { "D1": "dirYelahanka", "D2": "dirMajestic" } }
+        "101": { "nameKey": "stopNameAbbigere", "directions": { "D1": "dirYelahanka", "D2": "dirKrPuram" } },
+        "102": { "nameKey": "stopNameShettihalli", "directions": { "D1": "dirYelahanka", "D2": "dirKrPuram" } },
+        "103": { "nameKey": "stopNameGangamma", "directions": { "D1": "dirYelahanka", "D2": "dirKrPuram" } }
     };
     const currentStop = stopData[stopCode] || { nameKey: "unknownStop", directions: {} };
     const stopName = t[currentStop.nameKey] || currentStop.nameKey;
@@ -85,7 +128,6 @@ function renderDynamicContent() {
     }
 }
 
-// --- UPDATED FOR MULTI-BUS DISPLAY ---
 function handleLitePage() {
     const params = new URLSearchParams(window.location.search);
     const stopCode = params.get('stop_code');
@@ -117,14 +159,13 @@ function handleLitePage() {
         const t = translations[currentLanguage];
         const etaListDiv = document.getElementById('eta-list');
         if (!etaListDiv) return;
-        etaListDiv.innerHTML = ''; // Clear previous cards
+        etaListDiv.innerHTML = ''; 
 
         if (!data.buses || data.buses.length === 0) {
             etaListDiv.innerHTML = `<div class="alert alert-warning">No buses are currently approaching.</div>`;
             return;
         }
 
-        // Loop through the list of buses from the API, but only show the first two.
         data.buses.slice(0, 2).forEach((busData, index) => {
             let delayText = '';
             let statusClass = 'bus-ontime';
@@ -133,24 +174,8 @@ function handleLitePage() {
                 else if (busData.delay < -1) { delayText = t.delayEarly(Math.abs(busData.delay)); statusClass = 'bus-early'; } 
                 else { delayText = t.delayOnTime; }
             }
-
             const busTitle = index === 0 ? t.nextBus : t.followingBus;
-            
-            const cardHTML = `
-                <div class="card bus-card ${statusClass}">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <h5 class="card-title mb-0">${busTitle}: #${busData.bus_details.service_name}</h5>
-                            </div>
-                            <div class="text-end">
-                                <p class="card-text mb-0 h5">${t.etaArrival(busData.eta)}</p>
-                                <small class="text-muted">${delayText}</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            `;
+            const cardHTML = `<div class="card bus-card ${statusClass}"><div class="card-body"><div class="d-flex justify-content-between align-items-center"><div><h5 class="card-title mb-0">${busTitle}: #${busData.bus_details.service_name}</h5></div><div class="text-end"><p class="card-text mb-0 h5">${t.etaArrival(busData.eta)}</p><small class="text-muted">${delayText}</small></div></div></div></div>`;
             etaListDiv.innerHTML += cardHTML;
         });
     }
@@ -174,7 +199,7 @@ function handleLitePage() {
     mainLoop();
 }
 
-// --- UPDATED FOR MULTI-BUS DISPLAY ---
+// --- THIS IS THE CORRECTED FUNCTION ---
 function handleEtaPage() {
     const params = new URLSearchParams(window.location.search);
     const stopCode = params.get('stop_code');
@@ -182,13 +207,12 @@ function handleEtaPage() {
     const UPDATE_INTERVAL = 15000;
     
     let stopMarker, routeLayer;
-    let busMarkers = {}; // Use an object to store multiple bus markers by their ID
+    let busMarkers = {}; 
 
     const map = L.map('map').setView([13.06, 77.52], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
 
     const busIcon = L.icon({ iconUrl: './static/bus_icon.png', iconSize: [38, 38] });
-    // A slightly smaller icon for the second bus to differentiate them
     const busIcon2 = L.icon({ iconUrl: './static/bus_icon.png', iconSize: [32, 32], className: 'following-bus-icon' }); 
     const stopIcon = L.icon({ iconUrl: './static/stop_icon.png', iconSize: [32, 32] });
 
@@ -210,16 +234,16 @@ function handleEtaPage() {
         const firstBus = data.buses[0];
         const secondBus = data.buses[1];
         
-        // Update banner to show both ETAs
-        let bannerHTML = `<b>${t.nextBus}:</b> ${firstBus.eta} min`;
+        // --- THIS IS THE CORRECTED BANNER LOGIC ---
+        let bannerHTML = `<b>#${firstBus.bus_details.service_name}</b> arriving in <b>${firstBus.eta} min</b>`;
         if (secondBus) {
-            bannerHTML += ` <span class="text-muted">| ${t.followingBus}: ${secondBus.eta} min</span>`;
+            bannerHTML += `<br><span class="small text-muted">Next bus #${secondBus.bus_details.service_name} in <b>${secondBus.eta} min</b></span>`;
         }
         etaBanner.innerHTML = bannerHTML;
+        // --- END OF CORRECTION ---
         
         const receivedBusIds = data.buses.slice(0, 2).map(b => b.bus_details.vehicle_id);
 
-        // Remove markers for buses that are no longer in the top two
         for (const busId in busMarkers) {
             if (!receivedBusIds.includes(busId)) {
                 map.removeLayer(busMarkers[busId]);
@@ -227,16 +251,13 @@ function handleEtaPage() {
             }
         }
 
-        // Add or move markers for the next two buses
         data.buses.slice(0, 2).forEach((busData, index) => {
             const busId = busData.bus_details.vehicle_id;
             const busLatLng = new L.LatLng(busData.bus_details.lat, busData.bus_details.lon);
-
             if (busMarkers[busId]) {
                 busMarkers[busId].setLatLng(busLatLng);
             } else {
                 const icon = index === 0 ? busIcon : busIcon2;
-                // Higher z-index for the first bus so it's on top if they overlap
                 busMarkers[busId] = L.marker(busLatLng, { icon: icon, zIndexOffset: index === 0 ? 1000 : 900 }).addTo(map);
             }
             busMarkers[busId].bindPopup(`<b>Bus #${busData.bus_details.service_name}</b><br>ETA: ${busData.eta} min`);
