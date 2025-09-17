@@ -200,6 +200,7 @@ function handleLitePage() {
 }
 
 // --- THIS IS THE CORRECTED FUNCTION ---
+// --- THIS IS THE FINAL, CORRECTED FUNCTION ---
 function handleEtaPage() {
     const params = new URLSearchParams(window.location.search);
     const stopCode = params.get('stop_code');
@@ -228,19 +229,24 @@ function handleEtaPage() {
 
         if (!data.buses || data.buses.length === 0) {
             etaBanner.innerHTML = "No buses are currently approaching.";
+            for (const busId in busMarkers) {
+                map.removeLayer(busMarkers[busId]);
+            }
+            busMarkers = {};
+            if (routeLayer) {
+                map.removeLayer(routeLayer);
+            }
             return;
         }
         
         const firstBus = data.buses[0];
         const secondBus = data.buses[1];
         
-        // --- THIS IS THE CORRECTED BANNER LOGIC ---
         let bannerHTML = `<b>#${firstBus.bus_details.service_name}</b> arriving in <b>${firstBus.eta} min</b>`;
         if (secondBus) {
             bannerHTML += `<br><span class="small text-muted">Next bus #${secondBus.bus_details.service_name} in <b>${secondBus.eta} min</b></span>`;
         }
         etaBanner.innerHTML = bannerHTML;
-        // --- END OF CORRECTION ---
         
         const receivedBusIds = data.buses.slice(0, 2).map(b => b.bus_details.vehicle_id);
 
@@ -269,12 +275,21 @@ function handleEtaPage() {
         const stopLatLng = new L.LatLng(data.user_stop.lat, data.user_stop.lon);
         if (routeGeoJSON && routeGeoJSON.coordinates && routeGeoJSON.coordinates.length > 1) {
             const firstBusLatLng = new L.LatLng(firstBus.bus_details.lat, firstBus.bus_details.lon);
-            const busPoint = turf.point([firstBusLatLng.lng, firstBusLatLng.lat]);
-            const routeLine = turf.lineString(routeGeoJSON.coordinates);
-            const snappedBus = turf.nearestPointOnLine(routeLine, busPoint);
-            const snappedStop = turf.nearestPointOnLine(routeLine, turf.point([stopLatLng.lng, stopLatLng.lat]));
-            const slice = turf.lineSlice(snappedBus, snappedStop, routeLine);
-            routeLayer = L.geoJSON(slice, { style: { color: 'blue', weight: 5, opacity: 0.8 } }).addTo(map);
+            
+            // --- THIS IS THE DEFINITIVE FIX FOR THE BLUE LINE ---
+            // 1. Create a simple line directly from the bus to the stop.
+            const lineCoordinates = [
+                [firstBusLatLng.lng, firstBusLatLng.lat],
+                [stopLatLng.lng, stopLatLng.lat]
+            ];
+            
+            // 2. Draw this simple, direct line on the map.
+            routeLayer = L.polyline(lineCoordinates.map(c => [c[1], c[0]]), { // Lat, Lng order for Polyline
+                color: 'blue',
+                weight: 5,
+                opacity: 0.8
+            }).addTo(map);
+            // --- END OF FIX ---
         }
     }
 
@@ -288,7 +303,11 @@ function handleEtaPage() {
             updateMapElements(initialData);
 
             if (routeLayer) {
-                map.fitBounds(routeLayer.getBounds().extend(stopLatLng), { padding: [50, 50] });
+                // Adjust map view to show the new direct line
+                map.fitBounds(L.polyline([
+                    [initialData.buses[0].bus_details.lat, initialData.buses[0].bus_details.lon],
+                    [initialData.user_stop.lat, initialData.user_stop.lon]
+                ]).getBounds(), { padding: [50, 50] });
             }
             
             setInterval(async () => {

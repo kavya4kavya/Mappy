@@ -1,5 +1,5 @@
 // This script will power your entire admin dashboard.
-const API_ENDPOINT = "https://9384feavf3.execute-api.ap-south-1.amazonaws.com";
+const API_ENDPOINT = "https://9384feavf3.execute-api.ap-south-1.amazonaws.com/admin";
 const UPDATE_INTERVAL = 15000;
 
 let map;
