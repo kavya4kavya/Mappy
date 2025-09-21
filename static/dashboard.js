@@ -1,5 +1,5 @@
 // This script will power your entire admin dashboard.
-const API_ENDPOINT = "https://9384feavf3.execute-api.ap-south-1.amazonaws.com/admin";
+const API_ENDPOINT = "https://e1ccgl096d.execute-api.ap-south-1.amazonaws.com/admin";
 const UPDATE_INTERVAL = 15000;
 
 let map;
@@ -7,13 +7,16 @@ let busMarkers = {};
 let allBusesData = [];
 const secretKey = sessionStorage.getItem('mappyAdminKey');
 
-document.addEventListener('DOMContentLoaded', () => {
+// NEW: A variable to store a mapping of Route ID -> Route Name
+let routeIdToNameMap = {};
+
+document.addEventListener('DOMContentLoaded', async () => {
     if (!secretKey) {
         window.location.href = 'login.html';
         return;
     }
 
-    map = L.map('map').setView([13.06, 77.52], 13);
+    map = L.map('map').setView([13.19, 77.70], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '© OpenStreetMap'
@@ -24,9 +27,32 @@ document.addEventListener('DOMContentLoaded', () => {
         window.location.href = 'login.html';
     });
 
+    // Fetch the route names first so we can display them
+    await fetchAllRoutesOnce();
+    
+    // Now fetch the buses
     fetchAllBuses();
     setInterval(fetchAllBuses, UPDATE_INTERVAL);
 });
+
+// NEW: This function runs once to get all route names
+async function fetchAllRoutesOnce() {
+    try {
+        const response = await fetch(API_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'getAllRoutes', secret_key: secretKey })
+        });
+        if (!response.ok) return;
+        const routes = await response.json();
+        // Create a simple lookup object: { "R1": "Yelahanka", "R2": "KR Puram" }
+        routes.forEach(route => {
+            routeIdToNameMap[route.route_id] = route.route_name;
+        });
+    } catch (error) {
+        console.error("Could not pre-fetch routes:", error);
+    }
+}
 
 async function fetchAllBuses() {
     try {
@@ -56,7 +82,7 @@ function renderBusList(buses) {
         container.innerHTML = '<p class="text-muted text-center">No buses found in the fleet.</p>';
         return;
     }
-    buses.sort((a, b) => a.vehicle_id.localeCompare(b.vehicle_id)); // Sort by registration number
+    buses.sort((a, b) => (a.service_name || '').localeCompare(b.service_name || ''));
 
     buses.forEach(bus => {
         const busItem = document.createElement('div');
@@ -65,20 +91,21 @@ function renderBusList(buses) {
             busItem.classList.add('selected');
         }
         busItem.setAttribute('data-bus-id', bus.vehicle_id);
-        const statusColor = bus.status === 'Delayed' ? 'text-danger' : 'text-success';
         
+        // --- MODIFICATION --- Use the map to get the friendly name
+        const routeName = routeIdToNameMap[bus.route_id] || bus.route_id;
+
         busItem.innerHTML = `
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
-                        <h5 class="card-title mb-1">${bus.vehicle_id}</h5>
+                        <h5 class="card-title mb-1">Service: ${bus.service_name}</h5>
                         <p class="card-text small text-muted mb-0">
-                            Service: <strong>${bus.service_name}</strong> | Route: <strong>${bus.route_id}</strong>
+                            Reg: <strong>${bus.vehicle_id}</strong> | Route: <strong>${routeName}</strong>
                         </p>
                     </div>
                     <div class="text-end">
-                        <p class="card-text small ${statusColor} mb-0">${bus.status}</p>
-                        <button class="btn btn-sm btn-outline-primary mt-1 assign-route-btn" data-bus-id="${bus.vehicle_id}">Edit Assignment</button>
+                        <button class="btn btn-sm btn-outline-primary mt-1 assign-route-btn" data-bus-id="${bus.vehicle_id}">Edit</button>
                     </div>
                 </div>
             </div>
@@ -90,7 +117,8 @@ function renderBusList(buses) {
 
 function addEventListeners() {
     document.querySelectorAll('.bus-list-item').forEach(item => {
-        item.addEventListener('click', () => {
+        item.addEventListener('click', (event) => {
+            if (event.target.classList.contains('assign-route-btn')) return;
             document.querySelectorAll('.bus-list-item').forEach(i => i.classList.remove('selected'));
             item.classList.add('selected');
             const busId = item.getAttribute('data-bus-id');
@@ -109,19 +137,21 @@ function addEventListeners() {
 function showBusOnMap(busId) {
     const bus = allBusesData.find(b => b.vehicle_id === busId);
     if (!bus) return;
-    for (const markerId in busMarkers) {
-        map.removeLayer(busMarkers[markerId]);
-    }
+    Object.values(busMarkers).forEach(marker => map.removeLayer(marker));
     busMarkers = {};
+
     const busLatLng = [bus.lat, bus.lon];
     const busIcon = L.icon({ iconUrl: './static/bus_icon.png', iconSize: [38, 38] });
     const marker = L.marker(busLatLng, { icon: busIcon }).addTo(map);
-    marker.bindPopup(`<b>${bus.service_name} (${bus.vehicle_id})</b><br>Status: ${bus.status}`).openPopup();
+
+    // --- MODIFICATION --- Use the map to get the friendly name for the popup
+    const routeName = routeIdToNameMap[bus.route_id] || bus.route_id;
+    marker.bindPopup(`<b>${bus.service_name} (${bus.vehicle_id})</b><br>Route: ${routeName}`).openPopup();
+    
     busMarkers[busId] = marker;
     map.flyTo(busLatLng, 15);
 }
 
-// --- THIS IS THE UPGRADED MODAL LOGIC ---
 async function openAssignModal(busId) {
     const modalElement = document.getElementById('assignRouteModal');
     const modal = new bootstrap.Modal(modalElement);
@@ -135,6 +165,7 @@ async function openAssignModal(busId) {
     routeSelect.innerHTML = '<option>Loading routes...</option>';
     
     try {
+        // The getAllRoutes call doesn't need to change, it's already correct.
         const response = await fetch(API_ENDPOINT, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -144,10 +175,12 @@ async function openAssignModal(busId) {
         const routes = await response.json();
         
         routeSelect.innerHTML = '';
+        routes.sort((a,b) => (a.route_name || '').localeCompare(b.route_name || ''));
+        
         routes.forEach(route => {
             const option = document.createElement('option');
             option.value = route.route_id;
-            option.textContent = route.route_id;
+            option.textContent = `${route.route_name} (${route.route_id})`;
             if(route.route_id === bus.route_id) {
                 option.selected = true;
             }
@@ -177,7 +210,7 @@ async function saveBusAssignment(busId, newServiceName, newRouteId, modal) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                action: 'updateBusAssignment', // Calling our new backend function
+                action: 'updateBusAssignment',
                 vehicle_id: busId,
                 new_service_name: newServiceName,
                 new_route_id: newRouteId,
@@ -191,7 +224,8 @@ async function saveBusAssignment(busId, newServiceName, newRouteId, modal) {
         }
 
         modal.hide();
-        fetchAllBuses(); // Refresh the list to show updated data
+        await fetchAllBuses();
+        showBusOnMap(busId);
 
     } catch (error) {
         modalError.textContent = error.message;
